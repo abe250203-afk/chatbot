@@ -1,0 +1,100 @@
+<h2 class="mb-4">Panel general</h2>
+
+<div class="row row-cols-2 row-cols-md-5 g-3 mb-4">
+  <div class="col">
+    <div class="card card-stat shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Pacientes activos</div>
+        <div class="display-6"><%= stats.totalPatients %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card card-stat shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Con hipertension</div>
+        <div class="display-6"><%= stats.hypertensionCount %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card card-stat shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Con diabetes</div>
+        <div class="display-6"><%= stats.diabetesCount %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card card-stat shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Recordatorios activos</div>
+        <div class="display-6"><%= stats.activeReminders %></div>
+      </div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card card-stat shadow-sm h-100 border-danger">
+      <div class="card-body">
+        <div class="text-muted small">Alertas (7 dias)</div>
+        <div class="display-6 text-danger"><%= stats.alertsLast7Days %></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header">📅 Proximas citas (7 dias)</div>
+      <div class="card-body p-0">
+        <table class="table mb-0 align-middle">
+          <thead>
+            <tr><th>Paciente</th><th>Fecha</th><th>Lugar</th></tr>
+          </thead>
+          <tbody>
+            <% upcomingAppointments.forEach(function(a) { %>
+              <tr>
+                <td><a href="/patients/<%= a.patient.id %>"><%= a.patient.fullName %></a></td>
+                <td><%= formatDateTime(a.scheduledAt) %></td>
+                <td><%= a.location || '-' %></td>
+              </tr>
+            <% }) %>
+            <% if (upcomingAppointments.length === 0) { %>
+              <tr><td colspan="3" class="text-center text-muted py-3">Sin citas proximas</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        ⚠️ Alertas recientes
+        <a href="/alerts" class="btn btn-sm btn-outline-danger">Ver todas</a>
+      </div>
+      <div class="card-body p-0">
+        <table class="table mb-0 align-middle">
+          <thead>
+            <tr><th>Paciente</th><th>Tipo</th><th>Valor</th><th>Fecha</th></tr>
+          </thead>
+          <tbody>
+            <% recentAlerts.forEach(function(m) { %>
+              <tr class="<%= m.alertLevel === 'HIGH' ? 'table-alert-high' : 'table-alert-low' %>">
+                <td><a href="/patients/<%= m.patient.id %>"><%= m.patient.fullName %></a></td>
+                <td><%= m.type === 'BLOOD_PRESSURE' ? 'Presion' : 'Glucosa' %></td>
+                <td><%= m.type === 'BLOOD_PRESSURE' ? `${m.systolic}/${m.diastolic} mmHg` : `${m.glucose} mg/dL` %></td>
+                <td><%= formatDateTime(m.takenAt) %></td>
+              </tr>
+            <% }) %>
+            <% if (recentAlerts.length === 0) { %>
+              <tr><td colspan="4" class="text-center text-muted py-3">Sin alertas recientes</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

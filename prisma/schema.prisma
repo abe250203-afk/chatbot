@@ -1,0 +1,136 @@
+// Prisma schema - Chatbot de seguimiento de pacientes cronicos
+//
+// Por defecto usa SQLite (provider = "sqlite") para que el proyecto
+// funcione sin instalar nada adicional. Para usar PostgreSQL o MySQL:
+//   1. Cambia "provider" abajo a "postgresql" o "mysql"
+//   2. Actualiza DATABASE_URL en tu archivo .env
+//   3. Ejecuta: npx prisma migrate dev
+//
+// Nota: se evitan los "enum" de Prisma para mantener compatibilidad total
+// entre SQLite/Postgres/MySQL. Los valores permitidos para cada campo de
+// tipo texto se documentan como comentario y estan centralizados como
+// constantes en src/constants.ts
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Usuarios del panel web (personal de salud / administradores)
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("admin") // "admin" | "staff"
+  createdAt    DateTime @default(now())
+}
+
+// Pacientes con enfermedades cronicas (hipertension y/o diabetes)
+model Patient {
+  id              Int      @id @default(autoincrement())
+  fullName        String
+  phone           String   @unique // numero de WhatsApp en formato internacional, ej: 5215512345678
+  birthDate       DateTime?
+  sex             String? // "M" | "F" | "O"
+  hasHypertension Boolean  @default(false)
+  hasDiabetes     Boolean  @default(false)
+  notes           String?
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  medications       Medication[]
+  schedules         ReminderSchedule[]
+  appointments      Appointment[]
+  measurements      Measurement[]
+  messages          MessageLog[]
+  conversationState ConversationState?
+}
+
+// Medicamentos asignados a un paciente
+model Medication {
+  id           Int      @id @default(autoincrement())
+  patientId    Int
+  patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  name         String
+  dose         String?
+  instructions String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+
+  schedules ReminderSchedule[]
+}
+
+// Horarios de recordatorios (medicacion, presion arterial, glucosa, citas)
+// type: "MEDICATION" | "BLOOD_PRESSURE" | "GLUCOSE" | "APPOINTMENT"
+// daysOfWeek: lista separada por comas con numeros ISO (1=Lunes ... 7=Domingo), ej "1,2,3,4,5"
+model ReminderSchedule {
+  id           Int     @id @default(autoincrement())
+  patientId    Int
+  patient      Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type         String
+  medicationId Int?
+  medication   Medication? @relation(fields: [medicationId], references: [id], onDelete: SetNull)
+  time         String // formato "HH:mm" (24h), hora local segun TIMEZONE
+  daysOfWeek   String // ej "1,2,3,4,5,6,7"
+  note         String?
+  active       Boolean @default(true)
+  lastSentDate String? // "YYYY-MM-DD", evita enviar el mismo recordatorio dos veces el mismo dia
+  createdAt    DateTime @default(now())
+}
+
+// Citas medicas
+model Appointment {
+  id           Int      @id @default(autoincrement())
+  patientId    Int
+  patient      Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  scheduledAt  DateTime
+  location     String?
+  reason       String?
+  reminderSent Boolean  @default(false)
+  createdAt    DateTime @default(now())
+}
+
+// Mediciones reportadas por el paciente via WhatsApp
+// type: "BLOOD_PRESSURE" | "GLUCOSE"
+// alertLevel: "NORMAL" | "LOW" | "HIGH"
+model Measurement {
+  id         Int      @id @default(autoincrement())
+  patientId  Int
+  patient    Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  type       String
+  systolic   Int?
+  diastolic  Int?
+  glucose    Int?
+  alertLevel String   @default("NORMAL")
+  takenAt    DateTime @default(now())
+}
+
+// Historial de mensajes intercambiados con el bot
+// direction: "IN" | "OUT"
+model MessageLog {
+  id          Int      @id @default(autoincrement())
+  patientId   Int?
+  patient     Patient? @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  phone       String
+  direction   String
+  body        String
+  waMessageId String?
+  createdAt   DateTime @default(now())
+}
+
+// Estado de la conversacion actual de cada paciente con el bot
+// state: "IDLE" | "AWAITING_BP" | "AWAITING_GLUCOSE"
+model ConversationState {
+  id        Int      @id @default(autoincrement())
+  patientId Int      @unique
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  state     String   @default("IDLE")
+  context   String? // JSON con datos adicionales si se requieren
+  updatedAt DateTime @updatedAt
+}

@@ -1,0 +1,19 @@
+<nav class="sidebar bg-dark text-white p-3 d-flex flex-column">
+  <h5 class="mb-4">🩺 Cuidado Cronico</h5>
+  <ul class="nav nav-pills flex-column mb-auto gap-1">
+    <li class="nav-item">
+      <a href="/" class="nav-link <%= currentPath === '/' ? 'active' : 'text-white' %>">📊 Panel</a>
+    </li>
+    <li class="nav-item">
+      <a href="/patients" class="nav-link <%= currentPath.startsWith('/patients') ? 'active' : 'text-white' %>">👥 Pacientes</a>
+    </li>
+    <li class="nav-item">
+      <a href="/alerts" class="nav-link <%= currentPath.startsWith('/alerts') ? 'active' : 'text-white' %>">⚠️ Alertas</a>
+    </li>
+  </ul>
+  <hr class="text-white-50" />
+  <div class="text-white-50 small mb-2">Sesion: <%= currentUser %></div>
+  <form action="/logout" method="POST">
+    <button class="btn btn-outline-light btn-sm w-100" type="submit">Cerrar sesion</button>
+  </form>
+</nav>

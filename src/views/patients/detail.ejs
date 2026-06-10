@@ -1,0 +1,288 @@
+<%
+function dayLabels(daysStr) {
+  const days = daysStr.split(',').map(function (d) { return parseInt(d.trim(), 10); });
+  return WEEKDAYS.filter(function (w) { return days.includes(w.value); }).map(function (w) { return w.label; }).join(', ');
+}
+%>
+
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+  <div>
+    <h2 class="mb-1"><%= patient.fullName %></h2>
+    <div class="text-muted">📱 <%= patient.phone %></div>
+    <div class="mt-2">
+      <% if (patient.hasHypertension) { %><span class="badge bg-info text-dark me-1">Hipertension</span><% } %>
+      <% if (patient.hasDiabetes) { %><span class="badge bg-secondary me-1">Diabetes</span><% } %>
+      <span class="badge <%= patient.active ? 'bg-success' : 'bg-secondary' %>"><%= patient.active ? 'Activo' : 'Inactivo' %></span>
+    </div>
+    <% if (patient.notes) { %><p class="mt-2 mb-0 text-muted"><%= patient.notes %></p><% } %>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/patients/<%= patient.id %>/edit" class="btn btn-outline-secondary">Editar paciente</a>
+    <form method="POST" action="/patients/<%= patient.id %>" onsubmit="return confirm('¿Eliminar este paciente y todos sus datos? Esta accion no se puede deshacer.');">
+      <input type="hidden" name="_method" value="DELETE" />
+      <button class="btn btn-outline-danger" type="submit">Eliminar</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- ================= MEDICAMENTOS ================= -->
+  <div class="col-12" id="medicamentos">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>💊 Medicamentos</span>
+        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#addMedForm">+ Agregar</button>
+      </div>
+      <div class="collapse" id="addMedForm">
+        <div class="card-body border-bottom">
+          <form method="POST" action="/patients/<%= patient.id %>/medications">
+            <div class="row g-2">
+              <div class="col-md-3">
+                <input type="text" name="name" class="form-control" placeholder="Nombre" required />
+              </div>
+              <div class="col-md-2">
+                <input type="text" name="dose" class="form-control" placeholder="Dosis (ej. 50mg)" />
+              </div>
+              <div class="col-md-5">
+                <input type="text" name="instructions" class="form-control" placeholder="Indicaciones" />
+              </div>
+              <div class="col-md-2">
+                <button type="submit" class="btn btn-success w-100">Guardar</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <table class="table mb-0 align-middle">
+          <thead><tr><th>Nombre</th><th>Dosis</th><th>Indicaciones</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+          <tbody>
+            <% patient.medications.forEach(function (med) { %>
+              <tr>
+                <td><%= med.name %></td>
+                <td><%= med.dose || '-' %></td>
+                <td><%= med.instructions || '-' %></td>
+                <td><span class="badge <%= med.active ? 'bg-success' : 'bg-secondary' %>"><%= med.active ? 'Activo' : 'Inactivo' %></span></td>
+                <td class="text-end">
+                  <a href="/medications/<%= med.id %>/edit" class="btn btn-sm btn-outline-secondary">Editar</a>
+                  <form method="POST" action="/medications/<%= med.id %>" class="d-inline" onsubmit="return confirm('¿Eliminar este medicamento?');">
+                    <input type="hidden" name="_method" value="DELETE" />
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+            <% if (patient.medications.length === 0) { %>
+              <tr><td colspan="5" class="text-center text-muted py-3">Sin medicamentos registrados</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= RECORDATORIOS ================= -->
+  <div class="col-12" id="recordatorios">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>⏰ Recordatorios</span>
+        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#addScheduleForm">+ Agregar</button>
+      </div>
+      <div class="collapse" id="addScheduleForm">
+        <div class="card-body border-bottom">
+          <% if (patient.medications.length === 0) { %>
+            <p class="text-muted small mb-2">Agrega primero un medicamento si quieres crear recordatorios de tipo "Medicamento".</p>
+          <% } %>
+          <form method="POST" action="/patients/<%= patient.id %>/schedules">
+            <div class="row g-2 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label small mb-1">Tipo</label>
+                <select name="type" class="form-select schedule-type-select">
+                  <% Object.values(ReminderType).forEach(function (t) { %>
+                    <option value="<%= t %>"><%= ReminderTypeLabels[t] %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="col-md-3 medication-field">
+                <label class="form-label small mb-1">Medicamento</label>
+                <select name="medicationId" class="form-select">
+                  <% patient.medications.forEach(function (med) { %>
+                    <option value="<%= med.id %>"><%= med.name %><%= med.dose ? ' (' + med.dose + ')' : '' %></option>
+                  <% }) %>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <label class="form-label small mb-1">Hora</label>
+                <input type="time" name="time" class="form-control" value="08:00" required />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small mb-1 d-block">Dias</label>
+                <% WEEKDAYS.forEach(function (day) { %>
+                  <div class="form-check form-check-inline">
+                    <input class="form-check-input" type="checkbox" name="daysOfWeek" value="<%= day.value %>" id="newDay<%= day.value %>" checked />
+                    <label class="form-check-label" for="newDay<%= day.value %>"><%= day.label %></label>
+                  </div>
+                <% }) %>
+              </div>
+              <div class="col-md-10">
+                <label class="form-label small mb-1">Nota (opcional)</label>
+                <input type="text" name="note" class="form-control" placeholder="Ej. Tomar con alimentos" />
+              </div>
+              <div class="col-md-2">
+                <button type="submit" class="btn btn-success w-100">Guardar</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <table class="table mb-0 align-middle">
+          <thead><tr><th>Tipo</th><th>Detalle</th><th>Hora</th><th>Dias</th><th>Estado</th><th class="text-end">Acciones</th></tr></thead>
+          <tbody>
+            <% patient.schedules.forEach(function (sch) { %>
+              <tr>
+                <td><%= ReminderTypeLabels[sch.type] %></td>
+                <td><%= sch.medication ? (sch.medication.name + (sch.medication.dose ? ' (' + sch.medication.dose + ')' : '')) : (sch.note || '-') %></td>
+                <td><%= sch.time %></td>
+                <td><%= dayLabels(sch.daysOfWeek) %></td>
+                <td><span class="badge <%= sch.active ? 'bg-success' : 'bg-secondary' %>"><%= sch.active ? 'Activo' : 'Inactivo' %></span></td>
+                <td class="text-end">
+                  <a href="/schedules/<%= sch.id %>/edit" class="btn btn-sm btn-outline-secondary">Editar</a>
+                  <form method="POST" action="/schedules/<%= sch.id %>" class="d-inline" onsubmit="return confirm('¿Eliminar este recordatorio?');">
+                    <input type="hidden" name="_method" value="DELETE" />
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+            <% if (patient.schedules.length === 0) { %>
+              <tr><td colspan="6" class="text-center text-muted py-3">Sin recordatorios programados</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CITAS ================= -->
+  <div class="col-12" id="citas">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>📅 Citas medicas</span>
+        <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#addAppointmentForm">+ Agregar</button>
+      </div>
+      <div class="collapse" id="addAppointmentForm">
+        <div class="card-body border-bottom">
+          <form method="POST" action="/patients/<%= patient.id %>/appointments">
+            <div class="row g-2">
+              <div class="col-md-2">
+                <input type="date" name="date" class="form-control" required />
+              </div>
+              <div class="col-md-2">
+                <input type="time" name="time" class="form-control" required />
+              </div>
+              <div class="col-md-3">
+                <input type="text" name="location" class="form-control" placeholder="Lugar" />
+              </div>
+              <div class="col-md-3">
+                <input type="text" name="reason" class="form-control" placeholder="Motivo" />
+              </div>
+              <div class="col-md-2">
+                <button type="submit" class="btn btn-success w-100">Guardar</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <table class="table mb-0 align-middle">
+          <thead><tr><th>Fecha</th><th>Lugar</th><th>Motivo</th><th>Recordatorio</th><th class="text-end">Acciones</th></tr></thead>
+          <tbody>
+            <% patient.appointments.forEach(function (a) { %>
+              <tr>
+                <td><%= formatDateTime(a.scheduledAt) %></td>
+                <td><%= a.location || '-' %></td>
+                <td><%= a.reason || '-' %></td>
+                <td><span class="badge <%= a.reminderSent ? 'bg-success' : 'bg-secondary' %>"><%= a.reminderSent ? 'Enviado' : 'Pendiente' %></span></td>
+                <td class="text-end">
+                  <a href="/appointments/<%= a.id %>/edit" class="btn btn-sm btn-outline-secondary">Editar</a>
+                  <form method="POST" action="/appointments/<%= a.id %>" class="d-inline" onsubmit="return confirm('¿Eliminar esta cita?');">
+                    <input type="hidden" name="_method" value="DELETE" />
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+            <% if (patient.appointments.length === 0) { %>
+              <tr><td colspan="5" class="text-center text-muted py-3">Sin citas registradas</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MEDICIONES ================= -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header">📈 Ultimas mediciones</div>
+      <div class="card-body p-0">
+        <table class="table mb-0 align-middle">
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>Valor</th><th>Nivel</th></tr></thead>
+          <tbody>
+            <% patient.measurements.forEach(function (m) { %>
+              <tr class="<%= m.alertLevel === 'HIGH' ? 'table-alert-high' : (m.alertLevel === 'LOW' ? 'table-alert-low' : '') %>">
+                <td><%= formatDateTime(m.takenAt) %></td>
+                <td><%= m.type === MeasurementType.BLOOD_PRESSURE ? 'Presion' : 'Glucosa' %></td>
+                <td>
+                  <% if (m.type === MeasurementType.BLOOD_PRESSURE) { %>
+                    <%= m.systolic %>/<%= m.diastolic %> mmHg
+                  <% } else { %>
+                    <%= m.glucose %> mg/dL
+                  <% } %>
+                </td>
+                <td><%= AlertLevelLabels[m.alertLevel] %></td>
+              </tr>
+            <% }) %>
+            <% if (patient.measurements.length === 0) { %>
+              <tr><td colspan="4" class="text-center text-muted py-3">Sin mediciones registradas</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MENSAJES ================= -->
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header">💬 Conversacion reciente</div>
+      <div class="card-body" style="max-height: 320px; overflow-y: auto;">
+        <% if (patient.messages.length === 0) { %>
+          <p class="text-muted text-center py-3 mb-0">Sin mensajes registrados</p>
+        <% } %>
+        <% patient.messages.slice().reverse().forEach(function (msg) { %>
+          <div class="mb-2 <%= msg.direction === 'OUT' ? 'text-end' : '' %>">
+            <span class="badge <%= msg.direction === 'OUT' ? 'bg-primary' : 'bg-light text-dark border' %>">
+              <%= msg.direction === 'OUT' ? '🤖 Bot' : '🧑 Paciente' %>
+            </span>
+            <div class="small"><%= msg.body %></div>
+            <div class="text-muted" style="font-size: 0.7rem;"><%= formatDateTime(msg.createdAt) %></div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.schedule-type-select').forEach(function (select) {
+    function toggle() {
+      var form = select.closest('form');
+      var medField = form.querySelector('.medication-field');
+      if (medField) medField.style.display = select.value === 'MEDICATION' ? '' : 'none';
+    }
+    select.addEventListener('change', toggle);
+    toggle();
+  });
+</script>

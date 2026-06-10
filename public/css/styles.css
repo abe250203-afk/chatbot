@@ -1,0 +1,25 @@
+body {
+  background-color: #f5f7fa;
+}
+
+.sidebar {
+  width: 240px;
+  min-width: 240px;
+  min-height: 100vh;
+}
+
+.nav-link.active {
+  background-color: #0d6efd;
+}
+
+.card-stat .display-6 {
+  font-weight: 600;
+}
+
+.table-alert-high {
+  background-color: #f8d7da !important;
+}
+
+.table-alert-low {
+  background-color: #fff3cd !important;
+}

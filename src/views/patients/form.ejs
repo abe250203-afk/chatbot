@@ -1,0 +1,70 @@
+<h2 class="mb-4"><%= title %></h2>
+
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="alert alert-danger"><%= error %></div>
+<% } %>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="POST" action="<%= patient ? '/patients/' + patient.id : '/patients' %>">
+      <% if (patient) { %><input type="hidden" name="_method" value="PUT" /><% } %>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label">Nombre completo</label>
+          <input type="text" name="fullName" class="form-control" value="<%= patient ? patient.fullName : '' %>" required />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label">Telefono de WhatsApp (codigo de pais + numero, sin "+")</label>
+          <input type="text" name="phone" class="form-control" placeholder="5215512345678" value="<%= patient ? patient.phone : '' %>" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Fecha de nacimiento</label>
+          <input type="date" name="birthDate" class="form-control" value="<%= patient && patient.birthDate ? new Date(patient.birthDate).toISOString().slice(0,10) : '' %>" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Sexo</label>
+          <select name="sex" class="form-select">
+            <option value="">--</option>
+            <option value="F" <%= patient && patient.sex === 'F' ? 'selected' : '' %>>Femenino</option>
+            <option value="M" <%= patient && patient.sex === 'M' ? 'selected' : '' %>>Masculino</option>
+            <option value="O" <%= patient && patient.sex === 'O' ? 'selected' : '' %>>Otro</option>
+          </select>
+        </div>
+
+        <div class="col-12"><hr /></div>
+
+        <div class="col-md-4">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="hasHypertension" name="hasHypertension" <%= patient && patient.hasHypertension ? 'checked' : '' %> />
+            <label class="form-check-label" for="hasHypertension">Hipertension</label>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="hasDiabetes" name="hasDiabetes" <%= patient && patient.hasDiabetes ? 'checked' : '' %> />
+            <label class="form-check-label" for="hasDiabetes">Diabetes</label>
+          </div>
+        </div>
+        <% if (patient) { %>
+        <div class="col-md-4">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="active" name="active" <%= patient.active ? 'checked' : '' %> />
+            <label class="form-check-label" for="active">Paciente activo</label>
+          </div>
+        </div>
+        <% } %>
+
+        <div class="col-12">
+          <label class="form-label">Notas</label>
+          <textarea name="notes" class="form-control" rows="3"><%= patient ? (patient.notes || '') : '' %></textarea>
+        </div>
+      </div>
+
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a href="/patients" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>

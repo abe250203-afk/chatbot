@@ -1,0 +1,33 @@
+<h2 class="mb-4"><%= title %></h2>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="POST" action="/medications/<%= medication.id %>">
+      <input type="hidden" name="_method" value="PUT" />
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Nombre</label>
+          <input type="text" name="name" class="form-control" value="<%= medication.name %>" required />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Dosis</label>
+          <input type="text" name="dose" class="form-control" value="<%= medication.dose || '' %>" />
+        </div>
+        <div class="col-md-5">
+          <label class="form-label">Indicaciones</label>
+          <input type="text" name="instructions" class="form-control" value="<%= medication.instructions || '' %>" />
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="active" name="active" <%= medication.active ? 'checked' : '' %> />
+            <label class="form-check-label" for="active">Medicamento activo</label>
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a href="/patients/<%= medication.patientId %>#medicamentos" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,31 @@
+<h2 class="mb-4"><%= title %></h2>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="POST" action="/appointments/<%= appointment.id %>">
+      <input type="hidden" name="_method" value="PUT" />
+      <div class="row g-3">
+        <div class="col-md-3">
+          <label class="form-label">Fecha</label>
+          <input type="date" name="date" class="form-control" value="<%= dateValue %>" required />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Hora</label>
+          <input type="time" name="time" class="form-control" value="<%= timeValue %>" required />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Lugar</label>
+          <input type="text" name="location" class="form-control" value="<%= appointment.location || '' %>" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label">Motivo</label>
+          <input type="text" name="reason" class="form-control" value="<%= appointment.reason || '' %>" />
+        </div>
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a href="/patients/<%= appointment.patientId %>#citas" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>

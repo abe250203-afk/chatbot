@@ -1,0 +1,35 @@
+<h2 class="mb-4">⚠️ Alertas de mediciones</h2>
+
+<div class="card shadow-sm">
+  <div class="card-body p-0">
+    <table class="table mb-0 align-middle">
+      <thead>
+        <tr><th>Paciente</th><th>Tipo</th><th>Valor</th><th>Nivel</th><th>Fecha</th></tr>
+      </thead>
+      <tbody>
+        <% alerts.forEach(function(m) { %>
+          <tr class="<%= m.alertLevel === 'HIGH' ? 'table-alert-high' : 'table-alert-low' %>">
+            <td><a href="/patients/<%= m.patient.id %>"><%= m.patient.fullName %></a></td>
+            <td><%= m.type === MeasurementType.BLOOD_PRESSURE ? 'Presion arterial' : 'Glucosa' %></td>
+            <td>
+              <% if (m.type === MeasurementType.BLOOD_PRESSURE) { %>
+                <%= m.systolic %>/<%= m.diastolic %> mmHg
+              <% } else { %>
+                <%= m.glucose %> mg/dL
+              <% } %>
+            </td>
+            <td>
+              <span class="badge <%= m.alertLevel === 'HIGH' ? 'bg-danger' : 'bg-warning text-dark' %>">
+                <%= AlertLevelLabels[m.alertLevel] %>
+              </span>
+            </td>
+            <td><%= formatDateTime(m.takenAt) %></td>
+          </tr>
+        <% }) %>
+        <% if (alerts.length === 0) { %>
+          <tr><td colspan="5" class="text-center text-muted py-4">No hay alertas registradas</td></tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</div>

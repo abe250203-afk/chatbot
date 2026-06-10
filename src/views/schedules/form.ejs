@@ -1,0 +1,68 @@
+<h2 class="mb-4"><%= title %></h2>
+
+<div class="card shadow-sm">
+  <div class="card-body">
+    <form method="POST" action="/schedules/<%= schedule.id %>">
+      <input type="hidden" name="_method" value="PUT" />
+      <div class="row g-3 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label">Tipo</label>
+          <select name="type" class="form-select schedule-type-select">
+            <% Object.values(ReminderType).forEach(function (t) { %>
+              <option value="<%= t %>" <%= schedule.type === t ? 'selected' : '' %>><%= ReminderTypeLabels[t] %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-3 medication-field">
+          <label class="form-label">Medicamento</label>
+          <select name="medicationId" class="form-select">
+            <% patient.medications.forEach(function (med) { %>
+              <option value="<%= med.id %>" <%= schedule.medicationId === med.id ? 'selected' : '' %>>
+                <%= med.name %><%= med.dose ? ' (' + med.dose + ')' : '' %>
+              </option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label">Hora</label>
+          <input type="time" name="time" class="form-control" value="<%= schedule.time %>" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label d-block">Dias</label>
+          <% WEEKDAYS.forEach(function (day) { %>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="checkbox" name="daysOfWeek" value="<%= day.value %>" id="editDay<%= day.value %>" <%= selectedDays.includes(String(day.value)) ? 'checked' : '' %> />
+              <label class="form-check-label" for="editDay<%= day.value %>"><%= day.label %></label>
+            </div>
+          <% }) %>
+        </div>
+        <div class="col-md-8">
+          <label class="form-label">Nota (opcional)</label>
+          <input type="text" name="note" class="form-control" value="<%= schedule.note || '' %>" />
+        </div>
+        <div class="col-md-4">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" id="active" name="active" <%= schedule.active ? 'checked' : '' %> />
+            <label class="form-check-label" for="active">Recordatorio activo</label>
+          </div>
+        </div>
+      </div>
+      <div class="mt-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a href="/patients/<%= schedule.patientId %>#recordatorios" class="btn btn-outline-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.schedule-type-select').forEach(function (select) {
+    function toggle() {
+      var form = select.closest('form');
+      var medField = form.querySelector('.medication-field');
+      if (medField) medField.style.display = select.value === 'MEDICATION' ? '' : 'none';
+    }
+    select.addEventListener('change', toggle);
+    toggle();
+  });
+</script>
